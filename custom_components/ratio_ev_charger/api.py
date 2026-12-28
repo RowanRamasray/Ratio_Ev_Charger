@@ -123,6 +123,43 @@ class RatioAPI:
         url = f"{BASE_URL}/prod/users/{user_id}/chargers/{charger_id}/settings"
         return await self.async_request("PUT", url, json_data=body, params={"id": "user"})
 
+    async def async_update_user_settings(
+        self, user_id: str, charger_id: str, user_settings: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """Update one or more user settings (e.g. maximumChargingCurrent)."""
+        _LOGGER.info(
+            "Updating user settings on charger_id=%s: %s",
+            charger_id,
+            sorted(user_settings),
+        )
+        url = f"{BASE_URL}/prod/users/{user_id}/chargers/{charger_id}/settings"
+        body = {
+            "transactionId": str(uuid.uuid4())[:16],
+            "userSettings": user_settings,
+        }
+        return await self.async_request("PUT", url, json_data=body, params={"id": "user"})
+
+    async def async_get_session_history(
+        self,
+        user_id: str,
+        begin_time: int,
+        charger_id: Optional[str] = None,
+        next_token: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Get completed charge sessions (energy per session) from a start time.
+
+        begin_time is epoch seconds. Returns a paginated payload with
+        ``chargeSessions`` and an optional ``nextToken``.
+        """
+        _LOGGER.debug("Fetching session history since %s", begin_time)
+        url = f"{BASE_URL}/prod/users/{user_id}/session-history"
+        params: Dict[str, Any] = {"beginTime": begin_time}
+        if charger_id:
+            params["serialNumber"] = charger_id
+        if next_token:
+            params["nextToken"] = next_token
+        return await self.async_request("GET", url, params=params)
+
     async def async_get_user_settings(self, user_id: str, charger_id: str) -> Dict[str, Any]:
         """Get user settings for the given charger."""
         _LOGGER.debug("Getting user settings for charger_id=%s", charger_id)

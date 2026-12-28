@@ -52,3 +52,26 @@ Each charger is configured as a separate Home Assistant integration entry.
 - Monitor charger status and sensors
 - Start and stop charging sessions
 - Select charging modes
+- Energy sensors: last session energy and total charged energy (Wh, from the Ratio session history)
+- Adjustable minimum/maximum charging current (number entities)
+- EVCC-compatible status sensor (`A` = ready, `B` = connected, `C` = charging)
+
+### EVCC
+
+To use this charger with [EVCC](https://evcc.io) via its Home Assistant plugin,
+map the entities as follows:
+
+| EVCC parameter | Entity |
+|---|---|
+| Charging status | `sensor.ratio_ev_charger_charger_status_evcc` (A/B/C) |
+| Enabled status | `binary_sensor.ratio_ev_charger_charging_authorized` |
+| Enable switch | `switch.ratio_ev_charger_charge_control` |
+| Maximum current | `number.ratio_ev_charger_maximum_charging_current` (6-16 A per phase) |
+| Power | `sensor.ratio_ev_charger_charging_power` |
+| Energy | `sensor.ratio_ev_charger_charged_energy_90_days` (Wh, rolling window) |
+
+Per-phase L1/L2/L3 currents and voltages are not exposed by the Ratio cloud API.
+
+The ids above are for a single-charger setup. With multiple chargers configured,
+Home Assistant disambiguates duplicate entity ids with a `_2`, `_3` suffix —
+check the actual entity ids on the charger's device page.

@@ -15,6 +15,11 @@ from homeassistant.core import HomeAssistant
 from .coordinator import ChargerCoordinator
 from .api import RatioAPI
 from .const import DOMAIN
+from .helpers import (
+    ACTIVE_CHARGING_STATES,
+    PAUSED_CHARGING_STATES,
+    get_indicators,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -90,17 +95,17 @@ class RatioChargingSwitch(CoordinatorEntity, SwitchEntity):
 
         try:
             data = self.coordinator.data
-            status = data.get("status", data)
-            indicators = status.get("chargerStatus", {}).get("indicators", {})
+            indicators = get_indicators(data)
 
             charging_state = indicators.get("chargingState")
+            cs = charging_state.strip().lower() if isinstance(charging_state, str) else ""
             is_paused = indicators.get("isChargingPaused")
             is_connected = indicators.get("isVehicleConnected")
             is_authorized = indicators.get("isChargingAuthorized")
             errors = indicators.get("errors") or []
 
             # Error state → OFF
-            if isinstance(charging_state, str) and charging_state.strip().lower() == "error":
+            if cs == "error":
                 return False
             if isinstance(errors, (list, tuple)) and len(errors) > 0:
                 return False
@@ -109,8 +114,8 @@ class RatioChargingSwitch(CoordinatorEntity, SwitchEntity):
             if is_authorized is False:
                 return False
 
-            # Paused → ON
-            if is_paused is True:
+            # Paused (also EVSE-paused) → ON
+            if is_paused is True or cs in PAUSED_CHARGING_STATES:
                 return True
 
             # Not connected → OFF
@@ -118,10 +123,8 @@ class RatioChargingSwitch(CoordinatorEntity, SwitchEntity):
                 return False
 
             # Check if actively charging
-            if isinstance(charging_state, str):
-                cs = charging_state.strip().lower()
-                if cs == "charging":
-                    return True
+            if cs in ACTIVE_CHARGING_STATES:
+                return True
 
             # Default: idle or unknown state → OFF
             return False

@@ -205,3 +205,12 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+.claude/
+.mcp.json
+
+# Raw Ratio API dumps (personal data — never commit)
+tools/api_dump/
+Docs/PROOF/mcp/
+*token*
+.tmp
